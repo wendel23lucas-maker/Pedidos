@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLASTICOMP | GESTÃO DE PEDIDOS</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #02050a;
+            --panel-bg: rgba(10, 17, 26, 0.85);
+            --card-bg: #0a111a;
+            --accent-blue: #00f2ff;
+            --accent-purple: #7000ff;
+            --danger: #ff3366;
+            --success: #00e676;
+            --warning: #ffcc00;
+            --text-white: #ffffff;
+            --text-muted: #8899a6;
+            --border-color: rgba(255, 255, 255, 0.1);
+            /* Identidade Plasticomp */
+            --brand-teal: #08e0be;
+            --brand-blue: #12a8e8;
+            --brand-gradient: linear-gradient(120deg, var(--brand-teal) 0%, var(--brand-blue) 100%);
+        }
+
+        * { box-sizing: border-box; }
+
+        /* SCROLLBAR CUSTOMIZADA (tema Plasticomp) */
+        * { scrollbar-width: thin; scrollbar-color: var(--brand-blue) rgba(255,255,255,0.04); }
+        *::-webkit-scrollbar { width: 10px; height: 10px; }
+        *::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); border-radius: 10px; }
+        *::-webkit-scrollbar-thumb { background: var(--brand-gradient); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+        *::-webkit-scrollbar-thumb:hover { background: linear-gradient(120deg, var(--brand-blue) 0%, var(--brand-teal) 100%); background-clip: padding-box; }
+        *::-webkit-scrollbar-corner { background: transparent; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-color);
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                radial-gradient(circle at 12% 8%, rgba(8, 224, 190, 0.10), transparent 42%),
+                radial-gradient(circle at 88% 92%, rgba(18, 168, 232, 0.12), transparent 45%),
+                linear-gradient(160deg, rgba(8, 224, 190, 0.05) 0%, transparent 35%, transparent 65%, rgba(18, 168, 232, 0.06) 100%);
+            background-size: 35px 35px, 35px 35px, 100% 100%, 100% 100%, 100% 100%;
+            background-attachment: fixed;
+            color: var(--text-white);
+            margin: 0;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .app-container { display: flex; height: 100vh; width: 100vw; }
+        .sidebar {
+            width: 260px; min-width: 260px; background: rgba(1, 4, 9, 0.95); backdrop-filter: blur(10px);
+            border-right: 1px solid var(--border-color);
+            display: flex; flex-direction: column; z-index: 100;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: hidden;
+            position: relative;
+        }
+        .sidebar.collapsed { width: 65px; min-width: 65px; }
+        .sidebar.collapsed .sidebar-header h1,
+        .sidebar.collapsed .sidebar-header span,
+        .sidebar.collapsed .sidebar-footer { display: none; }
+        .sidebar.collapsed .nav-btn span { display: none; }
+        .sidebar.collapsed .nav-btn { padding: 15px 0; justify-content: center; font-size: 1.1rem; }
+        .sidebar.collapsed .sidebar-header { padding: 15px 0; display: flex; justify-content: center; align-items: center; }
+        .sidebar.collapsed .sidebar-nav { padding: 10px 0; }
+        .sidebar-toggle {
+            position: absolute; top: 12px; right: 10px;
+            background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #888;
+            width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; transition: 0.2s; z-index: 10; flex-shrink: 0;
+        }
+        .sidebar-toggle:hover { color: var(--brand-teal); border-color: var(--brand-teal); background: rgba(8,224,190,0.1); }
+        .sidebar.collapsed .sidebar-toggle { right: 50%; transform: translateX(50%); }
+        .sidebar-header { padding: 22px 20px 20px; text-align: center; border-bottom: 1px solid var(--border-color); position: relative; }
+        .brand-mark { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .sidebar-header h1 {
+            font-size: 1.25rem; font-family: 'Inter', sans-serif; letter-spacing: 1px; margin: 0; font-weight: 800;
+            background: var(--brand-gradient);
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 8px rgba(18, 168, 232, 0.25));
+        }
+        .sidebar-header h1 .thin { font-weight: 300; }
+        .sidebar-header span { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+
+        .sidebar-nav { flex: 1; padding: 20px 0; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+        .nav-btn {
+            background: transparent; border: none; color: #888; padding: 14px 22px;
+            text-align: left; font-weight: 700; font-size: 0.72rem; cursor: pointer;
+            border-left: 3px solid transparent; text-transform: uppercase;
+            display: flex; align-items: center; gap: 12px; white-space: nowrap; transition: 0.2s;
+        }
+        .nav-btn:hover { color: #fff; background: rgba(255,255,255,0.03); }
+        .nav-btn.active { color: var(--brand-teal); border-left: 3px solid; border-image: var(--brand-gradient) 1; background: rgba(8, 224, 190, 0.08); box-shadow: inset 10px 0 20px -10px rgba(18, 168, 232, 0.25); }
+        .nav-icon { flex-shrink: 0; }
+
+        .sidebar-footer { padding: 15px; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px; }
+        .export-btn { width: 100%; padding: 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 800; font-size: 0.7rem; text-transform: uppercase; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .export-btn:hover { filter: brightness(1.2); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+        .btn-pdf { background: var(--danger); color: white; box-shadow: 0 4px 15px rgba(255,51,102,0.3); }
+        .btn-excel { background: #1d6f42; color: white; box-shadow: 0 4px 15px rgba(29,111,66,0.3); }
+        .btn-prog { background: var(--accent-blue); color: #010409; box-shadow: 0 4px 15px rgba(0,242,255,0.25); }
+
+        .main-content { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 20px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeInTab 0.25s cubic-bezier(0.25, 0.8, 0.25, 1); }
+        @keyframes fadeInTab { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        #dropZone {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: var(--bg-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-image: radial-gradient(circle at center, rgba(0, 242, 255, 0.12) 0%, transparent 75%);
+        }
+        .upload-card {
+            background: var(--panel-bg);
+            padding: 50px 60px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            border-bottom: 4px solid var(--accent-blue);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            min-width: 360px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(0,242,255,0.1);
+            backdrop-filter: blur(15px);
+        }
+        .upload-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 60px rgba(18, 168, 232, 0.25);
+            background: rgba(15, 25, 38, 0.95);
+            border-color: rgba(8, 224, 190, 0.5);
+        }
+        .upload-card h2 {
+            font-family: 'Inter', sans-serif; font-size: 2rem; font-weight: 900; margin: 0; letter-spacing: 2px;
+            background: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 8px rgba(18,168,232,0.25));
+        }
+        .upload-card p { font-size: 0.85rem; font-weight: 600; color: #aaa; margin-top: 12px; text-transform: uppercase; letter-spacing: 1px; }
+
+        .filter-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            background: linear-gradient(145deg, rgba(10, 17, 26, 0.9), rgba(1, 4, 9, 0.95));
+            backdrop-filter: blur(10px);
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 25px rgba(0,0,0,0.5);
+            align-items: flex-end;
+            position: relative;
+            z-index: 500;
+        }
+        .filter-group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+        .filter-group label { font-size: 0.6rem; font-weight: 800; color: var(--accent-blue); text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .filter-group input, .filter-group select {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: white;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            outline: none;
+            transition: 0.2s;
+        }
+        .filter-group input:focus, .filter-group select:focus {
+            border-color: var(--accent-blue);
+            background: rgba(0, 242, 255, 0.05);
+            box-shadow: 0 0 10px rgba(0,242,255,0.2);
+        }
+
+        /* KPIs Aprimorados com Glassmorphism & Glow */
+        .kpi-container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 15px; }
+        .kpi-card {
+            background: linear-gradient(135deg, rgba(10, 17, 26, 0.92), rgba(1, 4, 9, 0.97));
+            padding: 18px 20px;
+            border-radius: 12px;
+            text-align: left;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: -30px; left: -30px;
+            width: 130px; height: 130px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(8, 224, 190, 0.20) 0%, rgba(18, 168, 232, 0.09) 45%, transparent 72%);
+            pointer-events: none;
+        }
+        .kpi-card:hover { transform: translateY(-4px); box-shadow: 0 10px 35px rgba(0, 242, 255, 0.25); border-color: rgba(0, 242, 255, 0.5); }
+        .kpi-card small { font-size: 0.7rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.2px; display: block; margin-bottom: 6px; }
+        .kpi-card div { font-family: 'Inter', sans-serif; font-size: 2rem; font-weight: 900; color: #ffffff !important; text-shadow: 0 0 12px rgba(0, 242, 255, 0.25); }
+        .kpi-card .kpi-sub { font-size: 0.65rem; color: #8899a6; margin-top: 4px; font-weight: 600; }
+        .kpi-icon { position: absolute; right: -8px; bottom: -12px; font-size: 3.8rem; opacity: 0.05; pointer-events: none; transition: transform 0.3s ease, opacity 0.3s ease; }
+        .kpi-card:hover .kpi-icon { transform: scale(1.1) rotate(-8deg); opacity: 0.1; }
+
+        .insight-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            padding: 12px 16px;
+            border-radius: 10px;
+            border-left: 3px solid var(--accent-blue);
+        }
+        .insight-card h4 { margin: 0 0 6px 0; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: var(--accent-blue); }
+        .insight-card p { margin: 0 0 4px 0; font-size: 0.78rem; line-height: 1.35; color: #dbe6ee; }
+        .insight-card p:last-child { margin-bottom: 0; }
+        .insight-card b { color: #fff; }
+        .insight-card.alert { border-left-color: var(--danger); }
+        .insight-card.alert h4 { color: var(--danger); }
+        .insight-empty { font-size: 0.75rem; color: #8899a6; text-align: center; padding: 10px; }
+
+        .cmp-btn {
+            background: rgba(0,242,255,0.06); border: 1px solid var(--border-color); color: var(--text-muted);
+            font-size: 0.7rem; padding: 8px 14px; border-radius: 6px; cursor: pointer; letter-spacing: .03em;
+            font-weight: 700; text-transform: uppercase; transition: color .15s, border-color .15s;
+        }
+        .cmp-btn:hover { color: #fff; border-color: var(--accent-blue); background: rgba(0,242,255,0.1); }
+
+        .expandable-container {
+            position: relative;
+            background: linear-gradient(145deg, rgba(10, 17, 26, 0.9), rgba(1, 4, 9, 0.95));
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            width: 100%;
+            overflow: auto;
+            resize: both;
+            min-height: 150px;
+            padding: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            transition: box-shadow 0.3s ease;
+        }
+        .expandable-container:hover { box-shadow: 0 8px 30px rgba(0, 242, 255, 0.1); }
+
+        .fullscreen-btn { position: absolute; top: 12px; right: 12px; background: rgba(0, 242, 255, 0.1); border: 1px solid var(--accent-blue); color: var(--accent-blue); border-radius: 4px; cursor: pointer; z-index: 20; padding: 4px 8px; font-size: 11px; font-weight: bold; transition: 0.2s; }
+        .fullscreen-btn:hover { background: var(--accent-blue); color: #000; box-shadow: 0 0 10px rgba(0,242,255,0.5); }
+        .table-wrapper { width: 100%; height: 100%; overflow: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.68rem; table-layout: fixed; }
+        th { position: sticky; top: 0; background: #0a111a; color: var(--accent-blue); padding: 12px 8px; z-index: 10; border-bottom: 2px solid var(--accent-blue); text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px; resize: horizontal; overflow: auto; }
+        td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center; white-space: nowrap; overflow: hidden; color: #ddd; }
+        tr:hover td { background: rgba(0, 242, 255, 0.03); }
+        .sticky-col { position: sticky; left: 0; background: #0a111a !important; z-index: 11; text-align: left !important; padding-left: 15px; border-right: 1px solid var(--accent-blue); width: 150px; font-weight: bold; }
+        .row-total-footer { background: #0a111a; color: #ffffff !important; font-weight: 800; position: sticky; bottom: 0; z-index: 8; border-top: 2px solid var(--accent-blue); }
+
+        .status-verde { background: rgba(0, 230, 118, 0.1) !important; color: #00e676; }
+        .status-amarelo { background: rgba(255, 204, 0, 0.1) !important; color: #ffcc00; }
+        .status-vermelho { background: rgba(255, 51, 102, 0.15) !important; color: #ff3366; }
+        .input-obs { background: rgba(255,255,255,0.05); border: 1px solid #444; color: white; width: 90%; font-size: 0.65rem; border-radius: 3px; }
+
+        /* Ponto de luz que segue o mouse — estilo laser (tons da marca) */
+        #cursorGlow {
+            position: fixed;
+            top: 0; left: 0;
+            width: 10px; height: 10px;
+            margin-left: -5px; margin-top: -5px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9998;
+            background: #d7fff7;
+            box-shadow:
+                0 0 6px 2px rgba(180, 255, 240, 0.9),
+                0 0 20px 6px rgba(8, 224, 190, 0.6),
+                0 0 48px 16px rgba(8, 224, 190, 0.28),
+                0 0 100px 34px rgba(18, 168, 232, 0.14);
+            mix-blend-mode: screen;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            will-change: transform;
+        }
+        #cursorGlow.active { opacity: 1; }
+        @media (hover: none) { #cursorGlow { display: none; } }
+    </style>
+</head>
+<body>
+
+<div id="dropZone" onclick="document.getElementById('inputExcel').click()">
+    <div class="upload-card">
+        <div class="brand-mark"></div>
+        <h2>PEDIDOS</h2>
+        <p>Clique ou arraste a planilha de Pedidos (.xlsx)</p>
+        <input type="file" id="inputExcel" style="display:none" accept=".xlsx">
+    </div>
+</div>
+
+<div class="app-container" id="mainUI" style="display:none">
+    <aside class="sidebar" id="sidebar">
+        <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()" title="Recolher menu">‹</button>
+        <div class="sidebar-header">
+            <div class="brand-mark">
+                <h1><span class="thin">PLASTI</span>COMP</h1>
+            </div>
+            <span>Gestão de Pedidos</span>
+            <div id="lastUpdatedBadge" style="display:none; margin-top:8px; font-size:11px; color:#8899a6; line-height:1.5;">
+                🕒 Atualizado em: <span id="lastUpdatedValue" style="color:#12A8E8; font-weight:600;">-</span>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <button class="nav-btn active" onclick="switchTab('tab-bi', this)"><svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> <span>Dashboard BI</span></button>
+            <button class="nav-btn" onclick="switchTab('tab-matriz', this)"><svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> <span>Matriz de Pedidos</span></button>
+            <button class="nav-btn" onclick="switchTab('tab-lista', this)"><svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg> <span>Tabela Geral</span></button>
+            <button class="nav-btn" onclick="switchTab('tab-programacao', this)"><svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg> <span>Programação</span></button>
+            <button class="nav-btn" onclick="switchTab('tab-comparacao', this)"><svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg> <span>Snapshot Diário</span></button>
+        </nav>
+        <div class="sidebar-footer">
+            <button onclick="trocarArquivo()" class="export-btn" style="background:transparent; border:1px solid var(--border-color); color:#8899a6;">🔄 Trocar Arquivo</button>
+            <button onclick="exportProgramacao()" class="export-btn btn-prog">🗓️ Programação 10 dias</button>
+            <button onclick="exportExcel()" class="export-btn btn-excel">📥 Exportar Excel</button>
+            <button onclick="exportPDF()" class="export-btn btn-pdf">📄 Gerar PDF</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="filter-bar">
+            <div class="filter-group" style="grid-column: span 2;">
+                <label>Busca por Item</label>
+                <input type="text" id="fItem" placeholder="Procurar..." oninput="run()">
+            </div>
+            <div class="filter-group"><label>Data Início</label><input type="date" id="fStart" onchange="run()"></div>
+            <div class="filter-group"><label>Data Fim</label><input type="date" id="fEnd" onchange="run()"></div>
+            <div class="filter-group">
+                <label>Status</label>
+                <select id="fStatus" onchange="run()">
+                    <option value="all">TODOS OS ITENS</option>
+                    <option value="critico">APENAS CRÍTICOS</option>
+                    <option value="ok">APENAS OK</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Ordenar Matriz (Δ Estoque)</label>
+                <select id="fSortMatriz" onchange="run()">
+                    <option value="none">PADRÃO</option>
+                    <option value="asc">MENOR → MAIOR</option>
+                    <option value="desc">MAIOR → MENOR</option>
+                </select>
+            </div>
+            <div class="filter-group" style="justify-content:flex-end;">
+                <label>&nbsp;</label>
+                <label style="display:flex; align-items:center; gap:6px; font-weight:600; cursor:pointer; font-size:0.72rem; white-space:nowrap;">
+                    <input type="checkbox" id="fNegEstoque" onchange="run()" style="width:16px; height:16px; cursor:pointer;">
+                    Apenas Δ Estoque negativo
+                </label>
+            </div>
+        </div>
+
+        <div class="kpi-container">
+            <div class="kpi-card"><small>CARTEIRA TOTAL</small><div id="kpiV">R$ 0,00</div><span class="kpi-icon">💰</span></div>
+            <div class="kpi-card"><small>QTD PENDENTE</small><div id="kpiQ">0</div><span class="kpi-icon">📦</span></div>
+            <div class="kpi-card"><small>ITENS OK</small><div id="kpiOk" style="color:var(--success)">0</div><span class="kpi-icon">✅</span></div>
+            <div class="kpi-card"><small>ITENS CRÍTICOS</small><div id="kpiCrit" style="color:var(--danger)">0</div><span class="kpi-icon">⚠️</span></div>
+        </div>
+
+        <div id="tab-bi" class="tab-content active">
+            <div id="biAnalysis" style="display:flex; flex-wrap:wrap; justify-content:center; gap:15px; margin-bottom:15px;"></div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="expandable-container" style="height: 320px;"><button class="fullscreen-btn" onclick="toggleFS(this.parentElement)">⛶</button><div style="height:100%"><canvas id="cStatus"></canvas></div></div>
+                <div class="expandable-container" style="height: 320px;"><button class="fullscreen-btn" onclick="toggleFS(this.parentElement)">⛶</button><div style="height:100%"><canvas id="cTopV"></canvas></div></div>
+                <div class="expandable-container" style="height: 320px; grid-column: span 2"><button class="fullscreen-btn" onclick="toggleFS(this.parentElement)">⛶</button><div style="height:100%"><canvas id="cTopQ"></canvas></div></div>
+            </div>
+        </div>
+
+        <div id="tab-matriz" class="tab-content">
+            <div class="expandable-container" style="height: 70vh;"><button class="fullscreen-btn" onclick="toggleFS(this.parentElement)">⛶</button><div class="table-wrapper"><table id="mTable"><thead id="mHead"></thead><tbody id="mBody"></tbody><tfoot id="mFoot"></tfoot></table></div></div>
+        </div>
+
+        <div id="tab-lista" class="tab-content">
+            <div class="expandable-container" style="height: 70vh;"><button class="fullscreen-btn" onclick="toggleFS(this.parentElement)">⛶</button><div class="table-wrapper"><table id="lTable"><thead id="lHead"></thead><tbody id="lBody"></tbody></table></div></div>
+        </div>
+
+        <div id="tab-programacao" class="tab-content">
+            <div class="expandable-container" style="height: 70vh;"><button class="fullscreen-btn" onclick="toggleFS(this.parentElement)">⛶</button><div class="table-wrapper"><table id="pTable"><thead id="pHead"></thead><tbody id="pBody"></tbody></table></div></div>
+        </div>
+
+        <div id="tab-comparacao" class="tab-content">
+            <!-- BARRA DE HISTÓRICO / SNAPSHOT DIÁRIO -->
+            <div id="snapBar" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:var(--panel-bg); border:1px solid var(--border-color); border-radius:10px; padding:12px 16px; margin-bottom:15px; font-size:0.75rem;">
+                <span style="color:#8899a6; font-weight:800; text-transform:uppercase; letter-spacing:1px; font-size:0.65rem;">📅 Histórico da Carteira</span>
+                <span>Data deste arquivo:</span>
+                <input type="date" id="snapDateInput" style="background:var(--bg-color); border:1px solid #333; color:#fff; padding:6px 10px; border-radius:6px;">
+                <button class="cmp-btn" onclick="salvarSnapshotAtual()">💾 Salvar snapshot deste dia</button>
+                <span id="snapStatus" style="color:#8899a6;"></span>
+            </div>
+
+            <div class="expandable-container" style="height:auto; padding:15px;">
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+                    <span style="font-size:0.7rem; color:#8899a6; text-transform:uppercase; letter-spacing:1px; font-weight:800;">Snapshots salvos</span>
+                    <button class="cmp-btn" onclick="atualizarListaDatasComparacao()">↻ Atualizar lista</button>
+                    <span id="cmpStatus" style="font-size:0.72rem; color:#8899a6;"></span>
+                </div>
+                <div class="table-wrapper" style="max-height:50vh;">
+                    <table id="cmpTable"><thead id="cmpTableHead"><tr><th>Data</th><th style="text-align:right;">Itens</th><th style="text-align:right;">Valor Total</th><th></th></tr></thead><tbody id="cmpTableBody"></tbody></table>
+                </div>
+            </div>
+
+            <div id="diaAbertoPanel" class="expandable-container" style="height:auto; padding:15px; margin-top:15px; display:none;">
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+                    <span style="font-size:0.7rem; color:#8899a6; text-transform:uppercase; letter-spacing:1px; font-weight:800;">📂 Carteira do dia: <span id="diaAbertoData" style="color:#00f2ff;"></span></span>
+                    <input type="text" id="diaAbertoBusca" placeholder="Buscar item..." style="background:var(--bg-color); border:1px solid #333; color:#fff; padding:5px 10px; border-radius:6px; font-size:0.75rem;" oninput="renderDiaAberto()">
+                    <button class="cmp-btn" onclick="fecharDiaAberto()">✕ Fechar</button>
+                    <span id="diaAbertoStatus" style="font-size:0.72rem; color:#8899a6;"></span>
+                </div>
+                <div class="table-wrapper" style="max-height:55vh;">
+                    <table id="diaAbertoTable">
+                        <thead><tr><th>Item</th><th style="text-align:right;">Estoque</th><th style="text-align:right;">OP</th><th style="text-align:right;">Demanda</th><th style="text-align:right;">Δ Estoque</th><th style="text-align:right;">Valor</th><th>Status</th></tr></thead>
+                        <tbody id="diaAbertoBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    if (window.ChartDataLabels) Chart.register(ChartDataLabels);
+    let rawData = [], items = [], dates = [], matrix = {}, itemInfo = {}, charts = {};
+    // Armazena observações por item para sincronia entre abas
+    let obsStorage = {};
+    // NOVO: armazena MDO preenchida manualmente na aba Programação
+    let mdoStorage = {}; 
+
+    // NOVO: armazena dados da aba Produtividade sem alterar a lógica original do dashboard
+    let produtividade = {};
+
+    // NOVO: snapshot diário da carteira (Firebase) para a aba "Comparação Dias"
+    let ultimoSnapshotItens = [];
+    let snapshotDatesCache = [];
+    let diaAbertoItens = [];
+
+    const fmtMoeda = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    const fmtNum = (v) => Math.round(v).toLocaleString('pt-BR');
+    const PERSIST_KEY_PEDIDOS = 'plasticomp_pedidos_matriz_v7';
+
+    function normalizeText(v) {
+        return String(v || '')
+            .trim()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+    }
+
+    function getField(row, possibleNames) {
+        const keys = Object.keys(row || {});
+        for (const name of possibleNames) {
+            const target = normalizeText(name);
+            const foundKey = keys.find(k => normalizeText(k) === target);
+            if (foundKey !== undefined) return row[foundKey];
+        }
+        return undefined;
+    }
+
+    function toggleFS(elem) { if (!document.fullscreenElement) elem.requestFullscreen(); else document.exitFullscreen(); }
+    
+    function switchTab(id, btn) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+        if (id === 'tab-comparacao') atualizarListaDatasComparacao();
+        run(); // Força atualização ao trocar de aba para garantir sincronia
+    }
+
+    function updateObs(it, val) {
+        obsStorage[it] = val;
+    }
+
+    function updateMdo(it, val) {
+        mdoStorage[it] = val;
+        const pph = parseFloat(document.querySelector(`[data-pph="${CSS.escape(it)}"]`)?.dataset.pphValue || 0);
+        const horas = parseFloat(document.querySelector(`[data-horas="${CSS.escape(it)}"]`)?.dataset.horasValue || 0);
+        const mdo = parseFloat(String(val).replace(',', '.') || 0);
+        const dias = (mdo > 0 && horas > 0) ? (horas / (mdo * 9)) : 0;
+        const diasCell = document.querySelector(`[data-dias="${CSS.escape(it)}"]`);
+        if (diasCell) diasCell.innerText = dias ? dias.toFixed(2).replace('.', ',') : '';
+    }
+
+    document.getElementById('inputExcel').onchange = e => {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = evt => {
+            const wb = XLSX.read(evt.target.result, { type: 'binary', cellDates: true });
+            const baseSheetName = wb.SheetNames.find(n => normalizeText(n) === 'base') || wb.SheetNames[0];
+            const ws = wb.Sheets[baseSheetName];
+            rawData = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+            if (!rawData.length) {
+                alert('A aba Base foi encontrada, mas está vazia ou sem cabeçalho.');
+                return;
+            }
+
+            // NOVO: lê a aba Produtividade quando existir
+            produtividade = {};
+            const prodSheetName = wb.SheetNames.find(n => normalizeText(n) === 'produtividade');
+            if (prodSheetName) {
+                const wsProd = wb.Sheets[prodSheetName];
+                const dadosProd = XLSX.utils.sheet_to_json(wsProd);
+
+                dadosProd.forEach(r => {
+                    const item = String(getField(r, ['Item', 'Item final', 'Itemfinal']) || '').trim();
+                    if (!item) return;
+
+                    produtividade[item] = {
+                        pph: parseFloat(getField(r, ['Peças/Hora', 'Pecas/Hora', 'Peças horas', 'Pecas horas', 'Peças hora', 'Pecas hora']) || 0),
+                        celula: getField(r, ['Célula', 'Celula']) || '-'
+                    };
+                });
+            }
+
+            processData();
+            document.getElementById('dropZone').style.display = 'none';
+            document.getElementById('mainUI').style.display = 'flex';
+            run();
+            persistPedidosData(file ? file.name : '');
+        };
+        reader.readAsBinaryString(e.target.files[0]);
+    };
+
+    // Salva a última carteira importada: localStorage (cache rápido/offline) + Firebase
+    // (fonte compartilhada — qualquer PC que abrir o dashboard vê a mesma carteira).
+    function persistPedidosData(fileName) {
+        let payload;
+        try {
+            payload = {
+                rawData, produtividade,
+                fileName: fileName || (JSON.parse(localStorage.getItem(PERSIST_KEY_PEDIDOS) || '{}').fileName) || '',
+                savedAt: new Date().toISOString()
+            };
+            localStorage.setItem(PERSIST_KEY_PEDIDOS, JSON.stringify(payload));
+            updateLastUpdatedBadgePedidos(payload.savedAt, 'local');
+        } catch (err) {
+            console.warn('Não foi possível salvar os dados localmente:', err);
+        }
+
+        // Envia para o Firebase em segundo plano, sem travar a tela
+        (async () => {
+            try {
+                if (!window.firebasePedidosPronto) await window.firebasePedidosReady;
+                await window.salvarCarteiraAtualFirebase(rawData, produtividade, payload ? payload.fileName : fileName);
+                updateLastUpdatedBadgePedidos(payload ? payload.savedAt : new Date().toISOString(), 'cloud');
+            } catch (err) {
+                console.warn('Não foi possível sincronizar a carteira com o Firebase (ficou salva só neste PC):', err);
+            }
+        })();
+    }
+
+    // Ao abrir a página: tenta primeiro a carteira compartilhada no Firebase
+    // (visível em qualquer PC); se não conseguir (offline, etc.), cai no cache local.
+    async function tryRestorePedidosData() {
+        const dropMsg = document.querySelector('#dropZone .upload-card p');
+        const dropMsgOriginal = dropMsg ? dropMsg.textContent : '';
+        if (dropMsg) dropMsg.textContent = 'Verificando carteira compartilhada na nuvem...';
+
+        try {
+            if (!window.firebasePedidosPronto) await Promise.race([
+                window.firebasePedidosReady,
+                new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))
+            ]);
+            const pacote = await window.buscarCarteiraAtualFirebase();
+            if (pacote && pacote.rawData && pacote.rawData.length) {
+                rawData = pacote.rawData;
+                produtividade = pacote.produtividade || {};
+                processData();
+                document.getElementById('dropZone').style.display = 'none';
+                document.getElementById('mainUI').style.display = 'flex';
+                run();
+                updateLastUpdatedBadgePedidos(pacote.atualizadoEm, 'cloud');
+                // Atualiza o cache local também, para funcionar offline na próxima vez
+                try { localStorage.setItem(PERSIST_KEY_PEDIDOS, JSON.stringify({ rawData, produtividade, fileName: pacote.fileName, savedAt: pacote.atualizadoEm })); } catch (e) {}
+                return;
+            }
+        } catch (err) {
+            console.warn('Não foi possível buscar a carteira compartilhada no Firebase, tentando cache local:', err);
+        }
+
+        // Fallback: cache local deste navegador
+        try {
+            const raw = localStorage.getItem(PERSIST_KEY_PEDIDOS);
+            if (raw) {
+                const payload = JSON.parse(raw);
+                if (payload.rawData && payload.rawData.length) {
+                    rawData = payload.rawData;
+                    produtividade = payload.produtividade || {};
+                    processData();
+                    document.getElementById('dropZone').style.display = 'none';
+                    document.getElementById('mainUI').style.display = 'flex';
+                    run();
+                    updateLastUpdatedBadgePedidos(payload.savedAt, 'local');
+                    return;
+                }
+            }
+        } catch (err) {
+            console.warn('Não foi possível restaurar os dados salvos localmente:', err);
+        }
+
+        if (dropMsg) dropMsg.textContent = dropMsgOriginal;
+    }
+
+    function updateLastUpdatedBadgePedidos(savedAtIso, source) {
+        const badge = document.getElementById('lastUpdatedBadge');
+        const value = document.getElementById('lastUpdatedValue');
+        if (!badge || !value || !savedAtIso) return;
+        const d = new Date(savedAtIso);
+        const icon = source === 'cloud' ? '☁️ (todos os PCs)' : '💾 (só este PC)';
+        value.innerText = `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})} ${icon}`;
+        badge.style.display = 'block';
+    }
+
+    // Botão "Trocar Arquivo": volta para a tela de upload neste PC.
+    // Não apaga a carteira compartilhada no Firebase — só é substituída quando alguém importa um novo Excel.
+    function trocarArquivo() {
+        if (!confirm('Isso volta para a tela de importação neste PC. A carteira compartilhada só muda quando um novo Excel for importado. Deseja continuar?')) return;
+        localStorage.removeItem(PERSIST_KEY_PEDIDOS);
+        document.getElementById('lastUpdatedBadge').style.display = 'none';
+        document.getElementById('mainUI').style.display = 'none';
+        document.getElementById('dropZone').style.display = 'flex';
+        document.getElementById('inputExcel').value = '';
+    }
+
+    function parseExcelDate(dtRaw) {
+        if (dtRaw instanceof Date) {
+            return new Date(dtRaw.getTime() + Math.abs(dtRaw.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+        }
+        if (typeof dtRaw === 'number') {
+            return new Date((dtRaw - 25569) * 86400000).toISOString().split('T')[0];
+        }
+        if (typeof dtRaw === 'string' && dtRaw.trim()) {
+            const txt = dtRaw.trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(txt)) return txt.slice(0, 10);
+            const partes = txt.split(/[\/\-]/);
+            if (partes.length === 3) {
+                const [d, m, y] = partes;
+                if (y && y.length === 4) return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            }
+        }
+        return '';
+    }
+
+    function getDemanda(row) {
+        return parseFloat(getField(row, ['Demanda', 'Soma de qtd_vendas', 'qtd_vendas', 'Qtd vendas', 'Quantidade', 'Qtd']) || 0);
+    }
+
+    function getValorTotal(row) {
+        return parseFloat(getField(row, ['Valor total', 'Soma de Valor total', 'Valor Total', 'Valor', 'Total', 'valor_vendas']) || 0);
+    }
+
+    function getItemFinal(row) {
+        return String(getField(row, ['Item final', 'Itemfinal', 'Item', 'cod_item']) || 'N/A').trim();
+    }
+
+    function processData() {
+        matrix = {}; itemInfo = {}; const dSet = new Set(), iSet = new Set();
+        rawData.forEach(r => {
+            const it = getItemFinal(r);
+            const dt = parseExcelDate(getField(r, ['Data', 'Data entrega', 'Dt entrega', 'prz_entrega']));
+            const demanda = getDemanda(r);
+            const valor = getValorTotal(r);
+            const estoque = parseFloat(getField(r, ['Estoque', 'Saldo']) || 0);
+            const ops = parseFloat(getField(r, ["OP´s", "OPs", "OP's", 'Ordens']) || 0);
+
+            iSet.add(it); if(dt) dSet.add(dt);
+            if(!matrix[it]) matrix[it] = {};
+            if(!matrix[it][dt]) matrix[it][dt] = { q: 0, v: 0 };
+            matrix[it][dt].q += demanda;
+            matrix[it][dt].v += valor;
+            if(!itemInfo[it]) itemInfo[it] = { e: estoque, o: ops };
+        });
+        items = Array.from(iSet).sort(); dates = Array.from(dSet).sort();
+    }
+
+    function run() {
+        const query = document.getElementById('fItem').value.toLowerCase();
+        const start = document.getElementById('fStart').value, end = document.getElementById('fEnd').value;
+        const statusFiltro = document.getElementById('fStatus').value;
+        const fDates = dates.filter(d => (!start || d >= start) && (!end || d <= end));
+
+        // MATRIZ ORIGINAL MANTIDA
+        let tV = 0, tQ = 0, nOk = 0, nCrit = 0, cV = [], cQ = [];
+        let colTotals = fDates.map(() => ({ v: 0, q: 0 }));
+        let colHasCritico = fDates.map(() => false);
+        let colHasAmarelo = fDates.map(() => false);
+        let matrizRows = [];
+        ultimoSnapshotItens = [];
+
+        items.forEach(it => {
+            if(!it.toLowerCase().includes(query)) return;
+            const info = itemInfo[it];
+            let curE = info.e, curO = info.o, rQ = 0, rV = 0, cells = '';
+            fDates.forEach((d, idx) => {
+                const c = matrix[it][d] || {q:0, v:0};
+                if(c.q > 0) {
+                    let cls = (curE >= c.q) ? 'status-verde' : (curE + curO >= c.q) ? 'status-amarelo' : 'status-vermelho';
+                    if (cls === 'status-vermelho') colHasCritico[idx] = true;
+                    else if (cls === 'status-amarelo') colHasAmarelo[idx] = true;
+                    if (curE >= c.q) curE -= c.q; else { let rem = c.q - curE; curE = 0; curO = Math.max(0, curO - rem); }
+                    cells += `<td class="${cls}">${fmtNum(c.q)}</td>`;
+                    rQ += c.q; rV += c.v; colTotals[idx].v += c.v; colTotals[idx].q += c.q;
+                } else cells += `<td>-</td>`;
+            });
+            if(rQ > 0) {
+                const saldo = (info.e + info.o) - rQ;
+                const deltaEstoque = info.e - rQ;
+                const deltaOp = saldo;
+                const isCriticoItem = saldo < 0;
+                if(statusFiltro === 'critico' && !isCriticoItem) return;
+                if(statusFiltro === 'ok' && isCriticoItem) return;
+                const apenasNegEstoque = document.getElementById('fNegEstoque') && document.getElementById('fNegEstoque').checked;
+                if(apenasNegEstoque && deltaEstoque >= 0) return;
+                isCriticoItem ? nCrit++ : nOk++;
+                tV += rV; tQ += rQ; cV.push({it, val: rV}); cQ.push({it, val: rQ});
+                ultimoSnapshotItens.push({ cod: it, estoque: info.e, op: info.o, demanda: rQ, valor: rV, deltaEstoque, critico: isCriticoItem });
+                const currentObs = obsStorage[it] || "";
+                const rowHtml = `<tr><td class="sticky-col">${it}</td><td>${fmtNum(info.e)}</td><td>${fmtNum(info.o)}</td>${cells}<td style="font-weight:800; color:${deltaEstoque < 0 ? '#ff3366' : '#00e676'}">${fmtNum(deltaEstoque)}</td><td style="font-weight:800; color:${deltaOp < 0 ? '#ff3366' : '#00e676'}">${fmtNum(deltaOp)}</td><td><input type="text" class="input-obs" value="${currentObs}" oninput="updateObs('${it}', this.value)"></td></tr>`;
+                matrizRows.push({ it, deltaEstoque, html: rowHtml });
+            }
+        });
+
+        // Ordenação da matriz por Δ ESTOQUE, conforme seleção do usuário
+        const sortMatriz = document.getElementById('fSortMatriz') ? document.getElementById('fSortMatriz').value : 'none';
+        if (sortMatriz === 'asc') matrizRows.sort((a, b) => a.deltaEstoque - b.deltaEstoque);
+        else if (sortMatriz === 'desc') matrizRows.sort((a, b) => b.deltaEstoque - a.deltaEstoque);
+        let b = matrizRows.map(r => r.html).join('');
+
+        // Cabeçalho: dia fica verde quando nenhum item daquele dia está crítico (e existe pelo menos um pedido no dia)
+        let h = `<tr><th class="sticky-col">ITEM</th><th>ESTOQUE</th><th>OP's</th>` + fDates.map((d, idx) => {
+            const temPedido = colTotals[idx].q > 0;
+            const corDia = temPedido ? (colHasCritico[idx] ? '#ff3366' : colHasAmarelo[idx] ? '#ffc107' : '#00e676') : '';
+            return `<th style="${corDia ? `color:${corDia};` : ''}">${d.split('-').reverse().slice(0,2).join('/')}</th>`;
+        }).join('') + `<th>Δ ESTOQUE</th><th>Δ OP</th><th>OBSERVAÇÃO</th></tr>`;
+        document.getElementById('mHead').innerHTML = h;
+        document.getElementById('mBody').innerHTML = b;
+        document.getElementById('mFoot').innerHTML = `<tr class="row-total-footer"><td class="sticky-col">TOTAL DIA</td><td>-</td><td>-</td>${colTotals.map(t => `<td>${fmtNum(t.q)} | ${fmtMoeda(t.v)}</td>`).join('')}<td>-</td><td>-</td><td>-</td></tr>`;
+
+        // TABELA GERAL ORIGINAL MANTIDA
+        if (rawData.length) {
+            const cols = Object.keys(rawData[0]);
+            document.getElementById('lHead').innerHTML = `<tr>${cols.map(c => `<th>${c}</th>`).join('')}<th>SALDO DINÂMICO</th><th>OBS</th></tr>`;
+            
+            let tempStock = JSON.parse(JSON.stringify(itemInfo));
+            let htmlGeral = "";
+
+            rawData.forEach(r => {
+                const it = getItemFinal(r);
+                const dem = getDemanda(r);
+                const rowDate = parseExcelDate(getField(r, ['Data', 'Data entrega', 'Dt entrega', 'prz_entrega']));
+
+                let rowClass = ""; 
+                if(tempStock[it]) {
+                    if (tempStock[it].e >= dem) { tempStock[it].e -= dem; } 
+                    else if ((tempStock[it].e + tempStock[it].o) >= dem) { let rest = dem - tempStock[it].e; tempStock[it].e = 0; tempStock[it].o -= rest; } 
+                    else { rowClass = 'status-vermelho'; let rest = dem - (tempStock[it].e + tempStock[it].o); tempStock[it].e = 0; tempStock[it].o = -rest; }
+                }
+                const saldoLinha = (tempStock[it] ? tempStock[it].e + tempStock[it].o : 0);
+
+                const matchBusca = it.toLowerCase().includes(query);
+                const matchData = (!start || rowDate >= start) && (!end || rowDate <= end);
+                let matchStatus = true;
+                if(statusFiltro === 'critico') matchStatus = (rowClass === 'status-vermelho');
+                else if(statusFiltro === 'ok') matchStatus = (rowClass === "");
+
+                if (matchBusca && matchData && matchStatus) {
+                    const currentObs = obsStorage[it] || "";
+                    htmlGeral += `<tr class="${rowClass}">${cols.map(c => {
+                        let val = r[c];
+                        if (c.toLowerCase().includes('valor') || c.toLowerCase().includes('preço')) val = typeof val === 'number' ? fmtMoeda(val) : val;
+                        else if (typeof val === 'number' && !c.toLowerCase().includes('data')) val = fmtNum(val);
+                        else if (val instanceof Date) val = val.toLocaleDateString('pt-BR');
+                        return `<td>${val}</td>`;
+                    }).join('')}<td style="font-weight:bold; color:${saldoLinha < 0 ? '#ff3366':'#00e676'}">${fmtNum(saldoLinha)}</td><td><input type="text" class="input-obs" value="${currentObs}" oninput="updateObs('${it}', this.value)"></td></tr>`;
+                }
+            });
+            document.getElementById('lBody').innerHTML = htmlGeral;
+        }
+        document.getElementById('kpiV').innerText = fmtMoeda(tV); document.getElementById('kpiQ').innerText = fmtNum(tQ);
+        document.getElementById('kpiOk').innerText = nOk; document.getElementById('kpiCrit').innerText = nCrit;
+        updateBI(nOk, nCrit, cV, cQ);
+        renderProgramacao();
+    }
+
+    function getProgramacaoLinhas() {
+        const progDates = getNext10DatesFromToday();
+        const linhas = [];
+
+        items.forEach(it => {
+            const info = itemInfo[it] || { e: 0, o: 0 };
+            let demanda10 = 0;
+            let valor10 = 0;
+            let primeiraData = '';
+
+            progDates.forEach(d => {
+                const c = matrix[it] && matrix[it][d] ? matrix[it][d] : { q: 0, v: 0 };
+                if (c.q > 0 && !primeiraData) primeiraData = d;
+                demanda10 += c.q;
+                valor10 += c.v;
+            });
+
+            if (demanda10 <= 0) return;
+
+            const saldoSemOP = info.e - demanda10;
+            const prod = produtividade[it] || {};
+            const pph = parseFloat(prod.pph || 0);
+            const horas = pph > 0 ? demanda10 / pph : 0;
+            const mdo = parseFloat(String(mdoStorage[it] || '').replace(',', '.') || 0);
+            const dias = (mdo > 0 && horas > 0) ? horas / (mdo * 9) : 0;
+            const prioridade = saldoSemOP < 0 ? 'CRÍTICO' : 'OK';
+            const necessidadeProduzir = saldoSemOP < 0 ? Math.abs(saldoSemOP) : 0;
+
+            linhas.push({
+                prioridade,
+                primeiraData,
+                celula: prod.celula || '-',
+                item: it,
+                estoque: info.e,
+                opInfo: info.o,
+                demanda10,
+                saldoSemOP,
+                necessidadeProduzir,
+                pph,
+                horas,
+                mdo: mdoStorage[it] || '',
+                dias,
+                valor10,
+                observacao: obsStorage[it] || ''
+            });
+        });
+
+        linhas.sort((a, b) => {
+            const pA = a.prioridade === 'CRÍTICO' ? 0 : 1;
+            const pB = b.prioridade === 'CRÍTICO' ? 0 : 1;
+            if (pA !== pB) return pA - pB;
+            return (b.necessidadeProduzir || 0) - (a.necessidadeProduzir || 0);
+        });
+
+        return linhas;
+    }
+
+    function renderProgramacao() {
+        const pHead = document.getElementById('pHead');
+        const pBody = document.getElementById('pBody');
+        if (!pHead || !pBody) return;
+
+        pHead.innerHTML = `<tr>
+            <th>PRIORIDADE</th><th>PRIMEIRA DATA</th><th>CÉLULA</th><th class="sticky-col">ITEM</th>
+            <th>ESTOQUE</th><th>OPs INFO</th><th>DEMANDA 10 DIAS</th><th>SALDO ESTOQUE</th>
+            <th>NECESSIDADE PRODUZIR</th><th>PEÇAS/HORA</th><th>HORAS NECESSÁRIAS</th>
+            <th>MDO</th><th>DIAS</th><th>VALOR DEMANDA</th><th>OBSERVAÇÃO</th>
+        </tr>`;
+
+        const linhas = getProgramacaoLinhas();
+        pBody.innerHTML = linhas.map(l => {
+            const statusClass = l.prioridade === 'CRÍTICO' ? 'status-vermelho' : 'status-verde';
+            const itemSafe = String(l.item).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return `<tr>
+                <td class="${statusClass}" style="font-weight:800">${l.prioridade}</td>
+                <td>${l.primeiraData ? l.primeiraData.split('-').reverse().join('/') : ''}</td>
+                <td>${l.celula}</td>
+                <td class="sticky-col">${l.item}</td>
+                <td>${fmtNum(l.estoque)}</td>
+                <td>${fmtNum(l.opInfo)}</td>
+                <td>${fmtNum(l.demanda10)}</td>
+                <td style="font-weight:800; color:${l.saldoSemOP < 0 ? '#ff3366' : '#00e676'}">${fmtNum(l.saldoSemOP)}</td>
+                <td>${fmtNum(l.necessidadeProduzir)}</td>
+                <td data-pph="${itemSafe}" data-pph-value="${l.pph || 0}">${l.pph || ''}</td>
+                <td data-horas="${itemSafe}" data-horas-value="${l.horas || 0}">${l.horas ? l.horas.toFixed(2).replace('.', ',') : ''}</td>
+                <td><input type="number" min="0" step="1" class="input-obs" style="text-align:center" value="${l.mdo}" oninput="updateMdo('${itemSafe}', this.value)"></td>
+                <td data-dias="${itemSafe}">${l.dias ? l.dias.toFixed(2).replace('.', ',') : ''}</td>
+                <td>${fmtMoeda(l.valor10)}</td>
+                <td><input type="text" class="input-obs" value="${l.observacao}" oninput="updateObs('${itemSafe}', this.value)"></td>
+            </tr>`;
+        }).join('');
+    }
+
+    function getNext10DatesFromToday() {
+        const today = new Date();
+        today.setHours(0,0,0,0);
+        const start = today.toISOString().split('T')[0];
+        const endDate = new Date(today);
+        endDate.setDate(endDate.getDate() + 10);
+        const end = endDate.toISOString().split('T')[0];
+        return dates.filter(d => d >= start && d <= end);
+    }
+
+    function exportProgramacao() {
+        if (!rawData.length) {
+            alert('Importe uma planilha antes de gerar a programação.');
+            return;
+        }
+
+        const linhas = getProgramacaoLinhas().map(l => ({
+            Prioridade: l.prioridade,
+            'Primeira data': l.primeiraData ? l.primeiraData.split('-').reverse().join('/') : '',
+            'Célula': l.celula,
+            Item: l.item,
+            Estoque: l.estoque,
+            'OPs informativo': l.opInfo,
+            'Demanda 10 dias': l.demanda10,
+            'Saldo estoque': l.saldoSemOP,
+            'Necessidade produzir': l.necessidadeProduzir,
+            'Peças/Hora': l.pph || '',
+            'Horas necessárias': l.horas ? Number(l.horas.toFixed(2)) : '',
+            MDO: l.mdo || '',
+            Dias: l.dias ? Number(l.dias.toFixed(2)) : '',
+            'Valor demanda': l.valor10,
+            Observação: l.observacao
+        }));
+
+        if (!linhas.length) {
+            alert('Não há itens para programar nos próximos 10 dias.');
+            return;
+        }
+
+        const ws = XLSX.utils.json_to_sheet(linhas);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Programação 10 dias');
+        XLSX.writeFile(wb, 'Programacao_10_dias.xlsx');
+    }
+
+    function updateBI(ok, crit, vData, qData) {
+        const opt = (t, dl) => ({ maintainAspectRatio: false, plugins: { title: { display: true, text: t, color: '#00f2ff', font: { size: 14, weight: 'bold' }, padding: 15 }, legend: { position: 'right', labels: { color: '#fff', font: { size: 9 } } }, datalabels: dl || false } });
+        if(charts.c1) charts.c1.destroy(); if(charts.c2) charts.c2.destroy(); if(charts.c3) charts.c3.destroy();
+
+        const totalItens = ok + crit;
+        const pctCrit = totalItens ? (crit / totalItens * 100) : 0;
+
+        // Gráfico 1 - Saúde da carteira (com rótulo de quantidade e %)
+        charts.c1 = new Chart(document.getElementById('cStatus'), {
+            type: 'doughnut',
+            data: { labels: ['OK', 'CRÍTICO'], datasets: [{ data: [ok, crit], backgroundColor: ['#00e676', '#ff3366'] }] },
+            options: opt('SAÚDE DA CARTEIRA', {
+                color: '#010409', font: { size: 11, weight: 'bold' },
+                formatter: (v) => totalItens ? `${fmtNum(v)}\n(${(v / totalItens * 100).toFixed(0)}%)` : fmtNum(v)
+            })
+        });
+
+        // Gráfico 2 - Top 10 valor (com rótulo em R$ no fim da barra)
+        const vSorted = [...vData].sort((a, b) => b.val - a.val);
+        const tV = vSorted.slice(0, 10);
+        const totalValor = vData.reduce((s, x) => s + x.val, 0);
+        charts.c2 = new Chart(document.getElementById('cTopV'), {
+            type: 'bar',
+            data: { labels: tV.map(x => x.it.substring(0, 8)), datasets: [{ label: 'Valor R$', data: tV.map(x => x.val), backgroundColor: '#00f2ff' }] },
+            options: {
+                ...opt('TOP 10 VALOR', { anchor: 'end', align: 'end', color: '#00f2ff', font: { size: 9, weight: 'bold' }, formatter: (v) => fmtMoeda(v) }),
+                indexAxis: 'y',
+                scales: { x: { ticks: { color: '#8899a6' }, grid: { color: 'rgba(255,255,255,0.05)' } }, y: { ticks: { color: '#dce6ee' }, grid: { display: false } } }
+            }
+        });
+
+        // Gráfico 3 - Distribuição da demanda (com rótulo de quantidade acima da barra)
+        const qSorted = [...qData].sort((a, b) => b.val - a.val);
+        const tQ = qSorted.slice(0, 10);
+        const totalQtd = qData.reduce((s, x) => s + x.val, 0);
+        charts.c3 = new Chart(document.getElementById('cTopQ'), {
+            type: 'bar',
+            data: { labels: tQ.map(x => x.it), datasets: [{ label: 'Quantidade', data: tQ.map(x => x.val), backgroundColor: '#ffcc00' }] },
+            options: {
+                ...opt('DISTRIBUIÇÃO DEMANDA', { anchor: 'end', align: 'top', color: '#ffcc00', font: { size: 10, weight: 'bold' }, formatter: (v) => fmtNum(v) }),
+                scales: { x: { ticks: { color: '#dce6ee' }, grid: { display: false } }, y: { ticks: { color: '#8899a6' }, grid: { color: 'rgba(255,255,255,0.05)' } } }
+            }
+        });
+
+        renderBIAnalysis({ ok, crit, totalItens, pctCrit, vSorted, totalValor, qSorted, totalQtd });
+    }
+
+    function renderBIAnalysis({ ok, crit, totalItens, pctCrit, vSorted, totalValor, qSorted, totalQtd }) {
+        const box = document.getElementById('biAnalysis');
+        if (!totalItens) { box.innerHTML = '<div class="insight-empty">Importe uma planilha para gerar a análise.</div>'; return; }
+
+        // Resumo visual dos filtros ativos, para deixar claro que as análises abaixo
+        // já consideram busca/período/status/Δ negativo aplicados na barra de filtros.
+        const queryAtual = (document.getElementById('fItem').value || '').trim();
+        const startAtual = document.getElementById('fStart').value;
+        const endAtual = document.getElementById('fEnd').value;
+        const statusAtual = document.getElementById('fStatus').value;
+        const negAtual = document.getElementById('fNegEstoque') && document.getElementById('fNegEstoque').checked;
+
+        const partesFiltro = [];
+        if (queryAtual) partesFiltro.push(`item contém "${queryAtual}"`);
+        if (startAtual) partesFiltro.push(`de ${startAtual.split('-').reverse().join('/')}`);
+        if (endAtual) partesFiltro.push(`até ${endAtual.split('-').reverse().join('/')}`);
+        if (statusAtual !== 'all') partesFiltro.push(statusAtual === 'critico' ? 'apenas críticos' : 'apenas OK');
+        if (negAtual) partesFiltro.push('apenas Δ estoque negativo');
+
+        const tagFiltro = partesFiltro.length
+            ? `<div style="flex-basis:100%; text-align:center; font-size:0.65rem; color:var(--accent-blue); background:rgba(0,242,255,0.06); border:1px solid rgba(0,242,255,0.25); border-radius:8px; padding:7px 14px; text-transform:uppercase; letter-spacing:0.5px; font-weight:700;">🔎 Análises considerando o filtro ativo: ${partesFiltro.join(' · ')} (${fmtNum(totalItens)} itens no recorte)</div>`
+            : `<div style="flex-basis:100%; text-align:center; font-size:0.65rem; color:#8899a6; padding:4px 2px;">Nenhum filtro ativo — análises consideram toda a carteira carregada (${fmtNum(totalItens)} itens).</div>`;
+
+        const cardStyle = 'flex:1 1 300px; max-width:360px;';
+
+        // Análise 1: saúde da carteira
+        const alertaCrit = pctCrit >= 30;
+        const analiseSaude = `<div class="insight-card ${alertaCrit ? 'alert' : ''}" style="${cardStyle}">
+            <h4>${alertaCrit ? '⚠️ Alerta de Ruptura' : '✅ Saúde da Carteira'}</h4>
+            <p><b>${fmtNum(crit)}</b> de <b>${fmtNum(totalItens)}</b> itens (<b>${pctCrit.toFixed(1)}%</b>) estão em situação crítica de estoque.</p>
+            <p>${alertaCrit ? 'Percentual elevado de itens críticos — priorizar reposição/produção urgente.' : 'Percentual de itens críticos dentro de um patamar administrável.'}</p>
+        </div>`;
+
+        // Análise 2: concentração de valor (Pareto)
+        let acumValor = 0, itensPareto = 0;
+        for (const x of vSorted) { acumValor += x.val; itensPareto++; if (totalValor && acumValor / totalValor >= 0.8) break; }
+        const top3Valor = vSorted.slice(0, 3).reduce((s, x) => s + x.val, 0);
+        const pctTop3Valor = totalValor ? (top3Valor / totalValor * 100) : 0;
+        const liderValor = vSorted[0];
+        const analiseValor = `<div class="insight-card" style="${cardStyle}">
+            <h4>💰 Concentração de Valor</h4>
+            <p>O item <b>${liderValor ? liderValor.it : '-'}</b> lidera a carteira com <b>${liderValor ? fmtMoeda(liderValor.val) : '-'}</b>.</p>
+            <p>Os <b>3 maiores itens</b> somam <b>${pctTop3Valor.toFixed(1)}%</b> do valor total (${fmtMoeda(totalValor)}). ${itensPareto} itens concentram 80% do valor (curva de Pareto).</p>
+        </div>`;
+
+        // Análise 3: concentração de demanda
+        const liderQtd = qSorted[0];
+        const pctLiderQtd = totalQtd ? (liderQtd ? liderQtd.val / totalQtd * 100 : 0) : 0;
+        const ticketMedio = totalItens ? totalValor / totalItens : 0;
+        const analiseDemanda = `<div class="insight-card" style="${cardStyle}">
+            <h4>📦 Concentração de Demanda</h4>
+            <p><b>${liderQtd ? liderQtd.it : '-'}</b> é o item de maior demanda: <b>${liderQtd ? fmtNum(liderQtd.val) : '-'}</b> unidades (<b>${pctLiderQtd.toFixed(1)}%</b> do total pendente).</p>
+            <p>Ticket médio por item na carteira: <b>${fmtMoeda(ticketMedio)}</b>.</p>
+        </div>`;
+
+        box.innerHTML = tagFiltro + analiseSaude + analiseValor + analiseDemanda;
+    }
+
+    async function exportExcel() {
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet('Relatório');
+        const activeTabId = document.querySelector('.tab-content.active').id;
+        const table = (activeTabId === 'tab-matriz') ? document.getElementById("mTable") : (activeTabId === 'tab-programacao') ? document.getElementById("pTable") : document.getElementById("lTable");
+        
+        const rows = table.querySelectorAll("tr");
+        rows.forEach((row, rowIndex) => {
+            const excelRow = worksheet.getRow(rowIndex + 1);
+            const cells = row.querySelectorAll("th, td");
+            cells.forEach((cell, colIndex) => {
+                const excelCell = excelRow.getCell(colIndex + 1);
+                const input = cell.querySelector('input');
+                excelCell.value = input ? input.value : cell.innerText;
+                excelCell.alignment = { vertical: 'middle', horizontal: 'center' };
+                excelCell.border = { top:{style:'thin'}, left:{style:'thin'}, bottom:{style:'thin'}, right:{style:'thin'} };
+                if (cell.tagName === 'TH') {
+                    excelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0A111A' } };
+                    excelCell.font = { color: { argb: 'FF00F2FF' }, bold: true };
+                }
+                if (cell.classList.contains('status-verde')) excelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFCCFFCC' } };
+                else if (cell.classList.contains('status-amarelo')) excelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF99' } };
+                else if (cell.classList.contains('status-vermelho')) excelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFCCCC' } };
+            });
+        });
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'Relatorio_Plasticomp.xlsx'; a.click();
+    }
+
+    window.toggleSidebar = function() {
+        const sidebar = document.getElementById('sidebar');
+        const btn = document.getElementById('sidebarToggle');
+        sidebar.classList.toggle('collapsed');
+        btn.textContent = sidebar.classList.contains('collapsed') ? '›' : '‹';
+        btn.title = sidebar.classList.contains('collapsed') ? 'Expandir menu' : 'Recolher menu';
+    };
+
+    function exportPDF() { const { jsPDF } = window.jspdf; const doc = new jsPDF('l', 'pt', 'a4'); doc.autoTable({ html: (document.querySelector('.tab-content.active').id === 'tab-matriz' ? '#mTable' : '#lTable'), theme: 'grid', styles: { fontSize: 5 } }); doc.save('Relatorio_Plasticomp.pdf'); }
+
+    // ===================== COMPARAÇÃO DIÁRIA (FIREBASE) =====================
+
+    async function salvarSnapshotAtual() {
+        const dataStr = document.getElementById('snapDateInput').value;
+        const statusEl = document.getElementById('snapStatus');
+        if (!dataStr) { alert('Escolha a data deste arquivo antes de salvar.'); return; }
+        if (!ultimoSnapshotItens.length) { alert('Nenhum dado carregado ainda. Importe a planilha primeiro.'); return; }
+        if (!window.firebasePedidosPronto) { statusEl.textContent = 'Conectando ao banco...'; await window.firebasePedidosReady; }
+
+        if (!rawData.length) { alert('Nenhuma planilha carregada ainda. Importe o arquivo primeiro.'); return; }
+
+        statusEl.textContent = '⏳ Salvando snapshot de ' + dataStr + '...';
+        try {
+            await window.salvarSnapshotPedidosFirebase(dataStr, ultimoSnapshotItens);
+            statusEl.textContent = '⏳ Salvando dados completos (planilha inteira) de ' + dataStr + '...';
+            await window.salvarSnapshotRawFirebase(dataStr, rawData, produtividade);
+            statusEl.textContent = '✅ Snapshot de ' + dataStr + ' salvo (' + ultimoSnapshotItens.length + ' itens, ' + rawData.length + ' linhas completas). Já pode ser carregado no dashboard inteiro depois.';
+            await atualizarListaDatasComparacao();
+        } catch (err) {
+            statusEl.textContent = '❌ Erro ao salvar: ' + (err && err.message ? err.message : err);
+        }
+    }
+
+    async function atualizarListaDatasComparacao() {
+        const cmpStatus = document.getElementById('cmpStatus');
+        if (!window.firebasePedidosPronto) { if (cmpStatus) cmpStatus.textContent = 'Conectando ao banco...'; await window.firebasePedidosReady; }
+        try {
+            snapshotDatesCache = await window.buscarDatasSnapshotPedidosFirebase();
+        } catch (err) {
+            if (cmpStatus) cmpStatus.textContent = '❌ Erro ao buscar datas: ' + (err && err.message ? err.message : err);
+            return;
+        }
+        const body = document.getElementById('cmpTableBody');
+        if (body) {
+            body.innerHTML = snapshotDatesCache.length
+                ? snapshotDatesCache.map(d => `<tr><td>${d.data}</td><td style="text-align:right;">${fmtNum(d.totalItens)}</td><td style="text-align:right;">${fmtMoeda(d.totalValor)}</td><td style="text-align:right; white-space:normal;">
+                    <div style="display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap;">
+                    ${d.totalChunksRaw ? `<button class="cmp-btn" style="background:rgba(0,230,118,0.08); border-color:var(--success); color:var(--success);" onclick="carregarDiaComoAtual('${d.data}')">📊 Carregar no Dashboard</button>` : `<span title="Snapshot salvo antes desta função existir. Só é possível ver o resumo." style="font-size:0.65rem; color:#8899a6;">sem dados completos p/ carregar</span>`}
+                    <button class="cmp-btn" onclick="abrirDiaSnapshot('${d.data}')">👁️ Ver resumo</button>
+                    </div>
+                </td></tr>`).join('')
+                : `<tr><td colspan="4" style="text-align:center; color:#8899a6;">Nenhum snapshot salvo ainda.</td></tr>`;
+        }
+        if (cmpStatus) cmpStatus.textContent = snapshotDatesCache.length + ' snapshot(s) disponível(is).';
+    }
+
+    async function abrirDiaSnapshot(dataStr) {
+        const panel = document.getElementById('diaAbertoPanel');
+        const statusEl = document.getElementById('diaAbertoStatus');
+        panel.style.display = 'block';
+        document.getElementById('diaAbertoData').textContent = dataStr;
+        document.getElementById('diaAbertoBusca').value = '';
+        statusEl.textContent = '⏳ Carregando...';
+        diaAbertoItens = [];
+        if (!window.firebasePedidosPronto) await window.firebasePedidosReady;
+        try {
+            diaAbertoItens = await window.buscarSnapshotPedidosFirebase(dataStr);
+            diaAbertoItens.sort((a, b) => (b.valor || 0) - (a.valor || 0));
+            statusEl.textContent = diaAbertoItens.length + ' item(ns) carregado(s).';
+            renderDiaAberto();
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } catch (err) {
+            statusEl.textContent = '❌ Erro ao carregar: ' + (err && err.message ? err.message : err);
+        }
+    }
+
+    function renderDiaAberto() {
+        const body = document.getElementById('diaAbertoBody');
+        const termo = normalizeText(document.getElementById('diaAbertoBusca').value);
+        const lista = termo ? diaAbertoItens.filter(it => normalizeText(it.cod).includes(termo)) : diaAbertoItens;
+        body.innerHTML = lista.length ? lista.map(it => {
+            const cls = it.critico ? 'status-vermelho' : 'status-verde';
+            return `<tr><td>${it.cod}</td><td style="text-align:right;">${fmtNum(it.estoque || 0)}</td><td style="text-align:right;">${fmtNum(it.op || 0)}</td><td style="text-align:right;">${fmtNum(it.demanda || 0)}</td><td style="text-align:right;">${fmtNum(it.deltaEstoque || 0)}</td><td style="text-align:right;">${fmtMoeda(it.valor || 0)}</td><td class="${cls}">${it.critico ? 'CRÍTICO' : 'OK'}</td></tr>`;
+        }).join('') : `<tr><td colspan="7" style="text-align:center; color:#8899a6;">Nenhum item encontrado.</td></tr>`;
+    }
+
+    function fecharDiaAberto() {
+        document.getElementById('diaAbertoPanel').style.display = 'none';
+        diaAbertoItens = [];
+    }
+
+    // Carrega o dia salvo como se fosse o arquivo importado agora, alimentando TODO o dashboard
+    // (KPIs, BI, Matriz, Tabela Geral e Programação) com os dados completos daquele dia.
+    async function carregarDiaComoAtual(dataStr) {
+        const cmpStatus = document.getElementById('cmpStatus');
+        if (cmpStatus) cmpStatus.textContent = '⏳ Carregando dados completos de ' + dataStr + ' no dashboard...';
+        if (!window.firebasePedidosPronto) await window.firebasePedidosReady;
+        try {
+            const pacote = await window.buscarSnapshotRawFirebase(dataStr);
+            if (!pacote || !pacote.rawData || !pacote.rawData.length) {
+                if (cmpStatus) cmpStatus.textContent = '❌ Este snapshot não tem dados completos salvos (foi salvo antes desta função existir).';
+                return;
+            }
+
+            rawData = pacote.rawData;
+            produtividade = pacote.produtividade || {};
+            obsStorage = {};
+            mdoStorage = {};
+
+            processData();
+            document.getElementById('dropZone').style.display = 'none';
+            document.getElementById('mainUI').style.display = 'flex';
+            run();
+
+            // Leva o usuário para o Dashboard BI já com os dados do dia carregado
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-bi').classList.add('active');
+            const btnBi = document.querySelector('.nav-btn[onclick*="tab-bi"]');
+            if (btnBi) btnBi.classList.add('active');
+
+            if (cmpStatus) cmpStatus.textContent = '✅ Dashboard atualizado com os dados de ' + dataStr + ' (' + rawData.length + ' linhas).';
+        } catch (err) {
+            if (cmpStatus) cmpStatus.textContent = '❌ Erro ao carregar dia completo: ' + (err && err.message ? err.message : err);
+        }
+    }
+
+</script>
+
+<style>
+/* ===== AJUSTE VISUAL DOS CARDS - PEDIDOS ===== */
+.kpi-card div {
+  color: #ffffff !important;
+}
+#kpiOk {
+  color: #22C55E !important;
+}
+#kpiCrit {
+  color: #EF4444 !important;
+}
+</style>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+    import { getFirestore, collection, doc, setDoc, getDocs, query, where, orderBy, writeBatch } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+
+    // Mesmo projeto Firebase já usado no Monitoramento.html / Dashboard_Estoque.html,
+    // mas com coleções próprias ("pedidos_...") para não misturar com os snapshots de estoque.
+    const firebaseConfig = { apiKey: "AIzaSyBcANPQNnGSvfsihZ_1qRcqbvf1y-9zXGA", authDomain: "linha-794e3.firebaseapp.com", projectId: "linha-794e3", storageBucket: "linha-794e3.firebasestorage.app", messagingSenderId: "185782859187", appId: "1:185782859187:web:d13cc5a730bc9e025287c6" };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    window.firebasePedidosPronto = false;
+    window.firebasePedidosReady = signInAnonymously(auth).then(() => { window.firebasePedidosPronto = true; });
+
+    // ===== "Carteira Atual" compartilhada (não confundir com Snapshot Diário) =====
+    // Guarda a ÚLTIMA planilha importada, visível para qualquer PC que abra o dashboard.
+    // Usa o mesmo esquema de pedaços (chunks) do snapshot raw para não estourar o limite de 1MB/doc.
+    window.salvarCarteiraAtualFirebase = async (rawRows, produtividadeObj, fileName) => {
+        const CHUNK_ROWS = 300;
+        const chunks = [];
+        for (let i = 0; i < rawRows.length; i += CHUNK_ROWS) chunks.push(rawRows.slice(i, i + CHUNK_ROWS));
+        if (!chunks.length) chunks.push([]);
+
+        // Apaga pedaços antigos antes de gravar os novos (evita sobra de uma versão maior anterior)
+        const antigos = await getDocs(collection(db, 'pedidos_atual_raw'));
+        if (!antigos.empty) {
+            let delBatch = writeBatch(db); let count = 0; const delBatches = [];
+            antigos.docs.forEach(d => {
+                delBatch.delete(d.ref); count++;
+                if (count >= 400) { delBatches.push(delBatch); delBatch = writeBatch(db); count = 0; }
+            });
+            delBatches.push(delBatch);
+            for (const b of delBatches) await b.commit();
+        }
+
+        const BATCH_DOCS = 400;
+        for (let i = 0; i < chunks.length; i += BATCH_DOCS) {
+            const batch = writeBatch(db);
+            chunks.slice(i, i + BATCH_DOCS).forEach((chunkRows, offset) => {
+                const idx = i + offset;
+                batch.set(doc(db, 'pedidos_atual_raw', String(idx)), { idx, total: chunks.length, json: JSON.stringify(chunkRows) });
+            });
+            await batch.commit();
+        }
+
+        await setDoc(doc(db, 'pedidos_atual_meta', 'current'), {
+            totalChunks: chunks.length,
+            produtividadeJson: JSON.stringify(produtividadeObj || {}),
+            fileName: fileName || '',
+            atualizadoEm: new Date().toISOString()
+        });
+    };
+
+    window.buscarCarteiraAtualFirebase = async () => {
+        const metaSnap = await getDocs(collection(db, 'pedidos_atual_meta'));
+        const metaDoc = metaSnap.docs.find(d => d.id === 'current');
+        if (!metaDoc) return null;
+        const meta = metaDoc.data();
+
+        let produtividade = {};
+        if (meta.produtividadeJson) { try { produtividade = JSON.parse(meta.produtividadeJson); } catch (e) {} }
+
+        const chunksSnap = await getDocs(collection(db, 'pedidos_atual_raw'));
+        if (chunksSnap.empty) return { rawData: [], produtividade, fileName: meta.fileName, atualizadoEm: meta.atualizadoEm };
+
+        const chunksDocs = chunksSnap.docs.map(d => d.data()).sort((a, b) => a.idx - b.idx);
+        let rawData = [];
+        chunksDocs.forEach(c => { try { rawData = rawData.concat(JSON.parse(c.json)); } catch (e) {} });
+        return { rawData, produtividade, fileName: meta.fileName, atualizadoEm: meta.atualizadoEm };
+    };
+
+    // Salva um snapshot: 1 doc por item em "pedidos_snapshots" (id = data_cod) + 1 doc resumo em "pedidos_snapshot_dates"
+    window.salvarSnapshotPedidosFirebase = async (dataStr, itens) => {
+        const CHUNK = 400;
+        for (let i = 0; i < itens.length; i += CHUNK) {
+            const batch = writeBatch(db);
+            itens.slice(i, i + CHUNK).forEach(item => {
+                // Sanitiza o código do item: Firestore trata "/" como separador de caminho
+                const codSanitizado = String(item.cod).replace(/[\/\s]+/g, '-');
+                const id = dataStr + '_' + codSanitizado;
+                batch.set(doc(db, 'pedidos_snapshots', id), { data: dataStr, ...item });
+            });
+            await batch.commit();
+        }
+        const totalValor = itens.reduce((s, i) => s + (i.valor || 0), 0);
+        await setDoc(doc(db, 'pedidos_snapshot_dates', dataStr), {
+            data: dataStr, totalItens: itens.length, totalValor, atualizadoEm: new Date().toISOString()
+        });
+    };
+
+    // Salva a planilha bruta (rawData) + tabela de produtividade do dia, em pedaços,
+    // para permitir recarregar o dashboard INTEIRO (Matriz, Tabela Geral, Programação, BI)
+    // exatamente como estava no dia do upload. Guardado em "pedidos_snapshots_raw"
+    // (1 doc por pedaço de linhas, id = data__idx) para não estourar o limite de ~1MB por doc.
+    window.salvarSnapshotRawFirebase = async (dataStr, rawRows, produtividadeObj) => {
+        const CHUNK_ROWS = 300;
+        const chunks = [];
+        for (let i = 0; i < rawRows.length; i += CHUNK_ROWS) chunks.push(rawRows.slice(i, i + CHUNK_ROWS));
+        if (!chunks.length) chunks.push([]);
+
+        // Apaga pedaços antigos deste dia antes de gravar de novo (evita sobra de pedaços de uma versão anterior maior)
+        const antigos = await getDocs(query(collection(db, 'pedidos_snapshots_raw'), where('data', '==', dataStr)));
+        if (!antigos.empty) {
+            const delBatches = [];
+            let delBatch = writeBatch(db); let count = 0;
+            antigos.docs.forEach(d => {
+                delBatch.delete(d.ref); count++;
+                if (count >= 400) { delBatches.push(delBatch); delBatch = writeBatch(db); count = 0; }
+            });
+            delBatches.push(delBatch);
+            for (const b of delBatches) await b.commit();
+        }
+
+        const BATCH_DOCS = 400;
+        for (let i = 0; i < chunks.length; i += BATCH_DOCS) {
+            const batch = writeBatch(db);
+            chunks.slice(i, i + BATCH_DOCS).forEach((chunkRows, offset) => {
+                const idx = i + offset;
+                const id = dataStr + '__' + idx;
+                batch.set(doc(db, 'pedidos_snapshots_raw', id), { data: dataStr, idx, total: chunks.length, json: JSON.stringify(chunkRows) });
+            });
+            await batch.commit();
+        }
+
+        await setDoc(doc(db, 'pedidos_snapshot_dates', dataStr), {
+            totalChunksRaw: chunks.length,
+            produtividadeJson: JSON.stringify(produtividadeObj || {}),
+            rawAtualizadoEm: new Date().toISOString()
+        }, { merge: true });
+    };
+
+    window.buscarSnapshotRawFirebase = async (dataStr) => {
+        const dateSnap = await getDocs(query(collection(db, 'pedidos_snapshot_dates'), where('data', '==', dataStr)));
+        let produtividade = {};
+        if (!dateSnap.empty) {
+            const info = dateSnap.docs[0].data();
+            if (info.produtividadeJson) { try { produtividade = JSON.parse(info.produtividadeJson); } catch (e) {} }
+        }
+        const snap = await getDocs(query(collection(db, 'pedidos_snapshots_raw'), where('data', '==', dataStr)));
+        if (snap.empty) return { rawData: [], produtividade };
+        const chunksDocs = snap.docs.map(d => d.data()).sort((a, b) => a.idx - b.idx);
+        let rawData = [];
+        chunksDocs.forEach(c => { try { rawData = rawData.concat(JSON.parse(c.json)); } catch (e) {} });
+        return { rawData, produtividade };
+    };
+
+    window.buscarSnapshotPedidosFirebase = async (dataStr) => {
+        const snap = await getDocs(query(collection(db, 'pedidos_snapshots'), where('data', '==', dataStr)));
+        return snap.docs.map(d => d.data());
+    };
+
+    window.buscarDatasSnapshotPedidosFirebase = async () => {
+        const snap = await getDocs(query(collection(db, 'pedidos_snapshot_dates'), orderBy('data', 'desc')));
+        return snap.docs.map(d => d.data());
+    };
+
+    // Só agora (com o Firebase já definido acima) tenta restaurar a carteira compartilhada.
+    // A função em si já foi declarada no <script> principal (escopo global compartilhado).
+    tryRestorePedidosData();
+</script>
+
+<script>
+    // Ponto de luz seguindo o mouse (tons da marca) — igual ao Dashboard de Estoque
+    (function() {
+        if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
+        const glow = document.createElement('div');
+        glow.id = 'cursorGlow';
+        document.body.appendChild(glow);
+
+        let mouseX = 0, mouseY = 0, curX = 0, curY = 0, rafId = null;
+
+        function update() {
+            curX += (mouseX - curX) * 0.15;
+            curY += (mouseY - curY) * 0.15;
+            glow.style.transform = 'translate(' + curX + 'px, ' + curY + 'px)';
+            if (Math.abs(mouseX - curX) > 0.3 || Math.abs(mouseY - curY) > 0.3) {
+                rafId = requestAnimationFrame(update);
+            } else {
+                rafId = null;
+            }
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            glow.classList.add('active');
+            if (!rafId) rafId = requestAnimationFrame(update);
+        });
+
+        document.addEventListener('mouseleave', () => glow.classList.remove('active'));
+
+        document.addEventListener('fullscreenchange', () => {
+            (document.fullscreenElement || document.body).appendChild(glow);
+        });
+    })();
+</script>
+
+</body>
+</html>
